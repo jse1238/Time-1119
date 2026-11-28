@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>스탯메이커 101 - 중1 통계적 탐구 4단계 시뮬레이터 (교사 장시준)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* 커스텀 스크롤바 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .step-transition {
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 알림 메시지 토스트 (alert 대체) -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+  <!-- 확인 모달 (confirm 대체) -->
+  <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-6 border border-slate-100">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">확인</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed"></p>
+      <div class="flex gap-2 justify-end">
+        <button id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition">취소</button>
+        <button id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 상단 글로벌 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-extrabold text-lg shadow-xs">
+          ∑
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-extrabold text-base sm:text-lg tracking-tight text-slate-900">스탯메이커 101</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">중1 통계</span>
+          </div>
+          <p class="text-[11px] sm:text-xs font-semibold text-slate-500">👨‍🏫 교사 장시준 · 통계적 탐구 4단계 시뮬레이터</p>
+        </div>
+      </div>
+
+      <!-- 역할 전환 및 세션 정보 -->
+      <div class="flex items-center gap-2">
+        <div id="session-badge" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-semibold text-slate-700">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          <span>학급코드: <strong class="text-indigo-600 font-mono">104-MATH</strong></span>
+        </div>
+        <div class="bg-slate-100 p-1 rounded-xl flex items-center text-xs font-bold">
+          <button id="mode-student-btn" onclick="switchRole('student')" class="px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-xs transition">학생 모드</button>
+          <button id="mode-teacher-btn" onclick="switchRole('teacher')" class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">교사 대시보드</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 학생 입장 / 로그인 배너 (간편 모드) ==================== -->
+  <div id="student-login-bar" class="bg-indigo-600 text-white px-4 py-2.5 text-xs sm:text-sm">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="px-2 py-0.5 bg-white/20 rounded-md font-mono font-bold">1학년 4반</span>
+        <span>접속 학생: <strong id="current-student-display">10415 김민준</strong></span>
+      </div>
+      <div class="flex items-center gap-2">
+        <input id="student-id-input" type="text" value="10415 김민준" placeholder="학번 이름 (예: 10415 김민준)" class="px-2.5 py-1 rounded-lg text-slate-900 text-xs font-medium w-36 sm:w-44 focus:outline-none">
+        <button onclick="updateStudentProfile()" class="px-3 py-1 rounded-lg bg-indigo-800 hover:bg-indigo-900 text-white font-semibold text-xs transition">변경</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 메인 컨텐츠 영역 ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 pb-24 sm:pb-10">
+
+    <!-- ==================== [학생 뷰] ==================== -->
+    <section id="student-view" class="space-y-5">
+      
+      <!-- 4단계 스텝 네비게이션 -->
+      <nav aria-label="통계적 탐구 4단계" class="bg-white p-2 sm:p-3 rounded-2xl shadow-xs border border-slate-200/80">
+        <div class="grid grid-cols-4 gap-1.5 sm:gap-3">
+          <button onclick="goToStep(1)" id="step-tab-1" class="step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 p-2.5 sm:p-3 rounded-xl text-left transition bg-indigo-600 text-white shadow-xs">
+            <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs font-extrabold shrink-0">1</span>
+            <div class="text-center sm:text-left">
+              <div class="text-[11px] sm:text-xs font-bold leading-tight">문제 설정</div>
+              <div class="hidden md:block text-[10px] opacity-85">통계 문항 제작</div>
+            </div>
+          </button>
+
+          <button onclick="goToStep(2)" id="step-tab-2" class="step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 p-2.5 sm:p-3 rounded-xl text-left transition bg-slate-50 text-slate-600 hover:bg-slate-100">
+            <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-extrabold shrink-0">2</span>
+            <div class="text-center sm:text-left">
+              <div class="text-[11px] sm:text-xs font-bold leading-tight">자료 수집</div>
+              <div class="hidden md:block text-[10px] opacity-75">실시간 학급 투표</div>
+            </div>
+          </button>
+
+          <button onclick="goToStep(3)" id="step-tab-3" class="step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 p-2.5 sm:p-3 rounded-xl text-left transition bg-slate-50 text-slate-600 hover:bg-slate-100">
+            <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-extrabold shrink-0">3</span>
+            <div class="text-center sm:text-left">
+              <div class="text-[11px] sm:text-xs font-bold leading-tight">자료 분석</div>
+              <div class="hidden md:block text-[10px] opacity-75">공학도구 그래프</div>
+            </div>
+          </button>
+
+          <button onclick="goToStep(4)" id="step-tab-4" class="step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 p-2.5 sm:p-3 rounded-xl text-left transition bg-slate-50 text-slate-600 hover:bg-slate-100">
+            <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-extrabold shrink-0">4</span>
+            <div class="text-center sm:text-left">
+              <div class="text-[11px] sm:text-xs font-bold leading-tight">해석·제출</div>
+              <div class="hidden md:block text-[10px] opacity-75">교사 제출함 연동</div>
+            </div>
+          </button>
+        </div>
+      </nav>
+
+      <!-- ==================== 1단계: 문제 설정 및 통계 문항 제작 ==================== -->
+      <div id="step-content-1" class="step-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 space-y-5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-bold mb-1.5">STEP 1 · 문제 설정</span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">우리 반 통계 탐구 문항 만들기</h2>
+              <p class="text-xs sm:text-sm text-slate-500 mt-1">궁금한 주제를 정하고 친구들이 숫자로 답할 수 있는 통계 질문을 만들어 보세요.</p>
+            </div>
+          </div>
+
+          <!-- 추천 주제 칩 -->
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-2">추천 탐구 주제 빠른 선택 (클릭 시 자동 채움)</label>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="applyPresetTopic('미디어·스마트폰', '하루 평균 스마트폰 사용 시간은 몇 분인가요?', '분', 0, 600, [45, 60, 80, 90, 95, 110, 120, 120, 135, 140, 150, 160, 175, 180, 180, 190, 210, 220, 240, 260, 300, 320, 420, 480])" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 transition">📱 스마트폰 사용 시간</button>
+              <button type="button" onclick="applyPresetTopic('수면·건강', '평일 하루 평균 수면 시간은 몇 시간인가요?', '시간', 3, 12, [5, 5.5, 6, 6, 6.5, 6.5, 7, 7, 7, 7, 7.5, 7.5, 7.5, 8, 8, 8, 8, 8.5, 8.5, 9, 9, 9.5, 10, 10])" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 transition">😴 평일 수면 시간</button>
+              <button type="button" onclick="applyPresetTopic('학교생활·독서', '이번 달에 읽은 책은 모두 몇 권인가요?', '권', 0, 30, [0, 0, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 6, 7, 8, 10, 12, 15, 22])" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 transition">📚 한 달 독서 권수</button>
+              <button type="button" onclick="applyPresetTopic('운동·여가', '일주일 동안 운동(체육 시간 제외)을 몇 분 하나요?', '분', 0, 600, [0, 20, 30, 30, 45, 60, 60, 80, 90, 90, 100, 120, 120, 140, 150, 160, 180, 200, 210, 240, 270, 300, 360, 400])" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 transition">⚽ 주간 운동 시간</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">카테고리</label>
+              <select id="q-category" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none bg-white">
+                <option value="미디어·스마트폰">미디어·스마트폰</option>
+                <option value="수면·건강">수면·건강</option>
+                <option value="학교생활·독서">학교생활·독서</option>
+                <option value="운동·여가">운동·여가</option>
+                <option value="식습관·생활">식습관·생활</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">자료 유형 (중1 교육과정)</label>
+              <div class="px-3.5 py-2.5 rounded-xl border border-indigo-200 bg-indigo-50/70 text-xs font-bold text-indigo-800 flex items-center justify-between">
+                <span>수치형 자료 (변량)</span>
+                <span class="px-2 py-0.5 rounded-md bg-indigo-600 text-white text-[10px]">표·그래프 최적</span>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1.5">탐구 설문 문항</label>
+            <input id="q-title" type="text" oninput="validateQuestionLive()" value="하루 평균 스마트폰 사용 시간은 몇 분인가요?" placeholder="예: 우리 반 친구들의 하루 평균 수면 시간은 몇 시간인가요?" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-semibold focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+          </div>
+
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">측정 단위</label>
+              <input id="q-unit" type="text" oninput="validateQuestionLive()" value="분" placeholder="예: 분, 권, 회" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">응답 최솟값</label>
+              <input id="q-min" type="number" value="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">응답 최댓값</label>
+              <input id="q-max" type="number" value="600" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+            </div>
+          </div>
+
+          <!-- 실시간 문항 코칭 박스 -->
+          <div id="question-coach-box" class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2.5">
+            <span class="text-base">✅</span>
+            <div>
+              <p class="font-bold">훌륭한 통계 문항입니다!</p>
+              <p class="mt-0.5 text-emerald-700">측정 단위와 응답 범위가 명확해 줄기와 잎 그림, 도수분포표, 대푯값 분석에 모두 적합합니다.</p>
+            </div>
+          </div>
+
+          <div class="pt-2 flex flex-wrap gap-2.5 justify-end">
+            <button onclick="publishMyQuestion()" class="w-full sm:w-auto px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+              <span>학급 설문 피드에 등록하고 2단계로 이동</span>
+              <span>→</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 우측: 중1 통계 탐구 가이드 카드 -->
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-3 flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-xs">💡</span>
+              좋은 통계 문항 체크리스트
+            </h3>
+            <ul class="space-y-2.5 text-xs text-slate-600 leading-relaxed">
+              <li class="flex items-start gap-2">
+                <span class="text-indigo-600 font-bold">1.</span>
+                <span><strong>모호한 표현 피하기:</strong> "스마트폰을 많이 쓰나요?" 대신 <em>"하루에 몇 분 사용하나요?"</em>처럼 구체적인 수량으로 묻습니다.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-indigo-600 font-bold">2.</span>
+                <span><strong>단위 통일하기:</strong> 응답자마다 시간과 분을 섞어 쓰지 않도록 단위를 하나로 고정합니다.</span>
+              </li>
+              <li class="flex items-start gap-2">
+                <span class="text-indigo-600 font-bold">3.</span>
+                <span><strong>장난 응답 방지 범위 설정:</strong> 하루는 1,440분이므로 현실적인 최솟값과 최댓값을 제한합니다.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="bg-slate-900 text-white p-5 rounded-2xl shadow-xs">
+            <div class="text-xs font-bold text-indigo-300 mb-1">2022 개정 교육과정 안내</div>
+            <h4 class="text-sm font-bold mb-2">중학교 1학년에서 배우는 통계 도구</h4>
+            <div class="flex flex-wrap gap-1.5 text-[11px]">
+              <span class="px-2.5 py-1 rounded-lg bg-white/10">평균</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/10">중앙값</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/10">최빈값</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/10">줄기와 잎 그림</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/10">도수분포표</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/10">히스토그램</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/10">도수분포다각형</span>
+              <span class="px-2.5 py-1 rounded-lg bg-white/10">상대도수</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 2단계: 자료 수집 (학급 실시간 투표/응답) ==================== -->
+      <div id="step-content-2" class="step-panel hidden space-y-5">
+        <!-- 상단 실시간 수집 현황 배너 -->
+        <div class="bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-bold mb-1">STEP 2 · 실시간 자료 수집</span>
+            <h2 class="text-lg font-extrabold text-slate-900">우리 반 친구들 설문 피드 & 내 문항 응답 현황</h2>
+            <p class="text-xs text-slate-500 mt-0.5">친구들이 만든 설문에 응답해 주세요. 내 문항에 모인 데이터는 실시간으로 익명 집계됩니다.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="simulateClassResponses()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs shadow-xs transition flex items-center gap-1.5">
+              <span>⚡ 반 친구들 실시간 응답 시뮬레이션 (+8명)</span>
+            </button>
+            <button onclick="goToStep(3)" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition">
+              공학도구 분석(3단계) →
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- 좌측: 내 설문 문항 실시간 응답 현황 -->
+          <div class="lg:col-span-5 bg-white p-5 rounded-2xl shadow-xs border border-indigo-200 space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">내 탐구 문항</span>
+              <span id="my-survey-count-badge" class="text-xs font-extrabold text-indigo-600">응답 24 / 24명 완료</span>
+            </div>
+            <div>
+              <h3 id="my-survey-title-display" class="text-base font-extrabold text-slate-900">하루 평균 스마트폰 사용 시간은 몇 분인가요?</h3>
+              <p class="text-xs text-slate-500 mt-1">단위: <span id="my-survey-unit-display" class="font-bold text-slate-700">분</span> · 익명 처리된 원자료(Raw Data)</p>
+            </div>
+
+            <!-- 직접 데이터 추가 입력 -->
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1.5">현장 조사 값 직접 추가 입력 (테스트/보충용)</label>
+              <div class="flex gap-2">
+                <input id="manual-data-input" type="number" placeholder="숫자 입력" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+                <button onclick="addManualDataPoint()" class="px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold transition">추가</button>
+              </div>
+            </div>
+
+            <!-- 수집된 원자료 칩 목록 -->
+            <div>
+              <div class="flex items-center justify-between text-xs font-bold text-slate-700 mb-2">
+                <span>수집된 원자료 목록 (총 <span id="raw-data-total-count">24</span>개)</span>
+                <span class="text-[11px] font-normal text-slate-400">클릭 시 삭제</span>
+              </div>
+              <div id="raw-data-chips" class="flex flex-wrap gap-1.5 max-h-48 overflow-y-auto p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+                <!-- JS 렌더링 -->
+              </div>
+            </div>
+          </div>
+
+          <!-- 우측: 반 친구들이 올린 실시간 설문 피드 -->
+          <div class="lg:col-span-7 space-y-3">
+            <div class="flex items-center justify-between px-1">
+              <h3 class="text-sm font-extrabold text-slate-800">학급 친구들 실시간 설문 목록 (품앗이 응답)</h3>
+              <span id="peer-survey-progress" class="text-xs font-bold text-emerald-600">참여 완료: 1 / 3개</span>
+            </div>
+            <div id="peer-surveys-list" class="space-y-3">
+              <!-- JS 렌더링 -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 3단계: 자료 정리 및 공학도구 분석 ==================== -->
+      <div id="step-content-3" class="step-panel hidden space-y-5">
+        <!-- 상단 공학도구 탭 바 -->
+        <div class="bg-white p-4 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <span class="inline-block px-2.5 py-1 rounded-lg bg-purple-50 text-purple-700 text-xs font-bold mb-1">STEP 3 · 중1 통계 공학도구</span>
+            <h2 id="analysis-question-heading" class="text-base sm:text-lg font-extrabold text-slate-900">하루 평균 스마트폰 사용 시간은 몇 분인가요?</h2>
+          </div>
+
+          <!-- 4가지 공학도구 전환 버튼 -->
+          <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-xl">
+            <button onclick="switchTool('averages')" id="tool-btn-averages" class="tool-btn px-3 py-2 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-xs transition">1. 대푯값 비교기</button>
+            <button onclick="switchTool('stemleaf')" id="tool-btn-stemleaf" class="tool-btn px-3 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">2. 줄기와 잎 그림</button>
+            <button onclick="switchTool('histogram')" id="tool-btn-histogram" class="tool-btn px-3 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">3. 도수분포표·그래프</button>
+            <button onclick="switchTool('relative')" id="tool-btn-relative" class="tool-btn px-3 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition">4. 상대도수 비교</button>
+          </div>
+        </div>
+
+        <!-- [공학도구 1] 대푯값 계산기 및 비교기 -->
+        <div id="tool-panel-averages" class="tool-panel grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 space-y-5">
+            <h3 class="text-base font-extrabold text-slate-900">대푯값 자동 계산 및 수직선 위치 비교</h3>
+            
+            <!-- 3대 대푯값 카드 -->
+            <div class="grid grid-cols-3 gap-3">
+              <div class="p-3.5 rounded-2xl bg-indigo-50 border border-indigo-100 text-center">
+                <div class="text-xs font-bold text-indigo-600 mb-1">평균 (Mean)</div>
+                <div id="stat-mean" class="text-lg sm:text-2xl font-extrabold text-indigo-950">-</div>
+                <div class="text-[10px] text-indigo-500 mt-0.5">총합 ÷ 자료 개수</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-100 text-center">
+                <div class="text-xs font-bold text-emerald-600 mb-1">중앙값 (Median)</div>
+                <div id="stat-median" class="text-lg sm:text-2xl font-extrabold text-emerald-950">-</div>
+                <div class="text-[10px] text-emerald-600 mt-0.5">크기순 한가운데 값</div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-100 text-center">
+                <div class="text-xs font-bold text-amber-700 mb-1">최빈값 (Mode)</div>
+                <div id="stat-mode" class="text-lg sm:text-2xl font-extrabold text-amber-950">-</div>
+                <div class="text-[10px] text-amber-600 mt-0.5">가장 많이 나온 값</div>
+              </div>
+            </div>
+
+            <!-- 수직선 시각화 (SVG) -->
+            <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+              <div class="text-xs font-bold text-slate-700 mb-2">수직선 위 변량 분포와 대푯값 위치</div>
+              <div id="number-line-svg-container" class="w-full overflow-x-auto"></div>
+            </div>
+
+            <!-- 극단값 실험 버튼 -->
+            <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div class="text-xs text-amber-900">
+                <strong>🧪 극단값 실험:</strong> 유독 큰 값(이상치)이 추가되면 평균과 중앙값 중 무엇이 크게 흔들릴까요?
+              </div>
+              <button onclick="toggleOutlierExperiment()" id="outlier-btn" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 transition">
+                극단값(+900) 넣어보기
+              </button>
+            </div>
+          </div>
+
+          <!-- 우측: 학생의 적절한 대푯값 선택 -->
+          <div class="lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col justify-between space-y-4">
+            <div class="space-y-4">
+              <h3 class="text-base font-extrabold text-slate-900">이 자료에 가장 적절한 대푯값 선택하기</h3>
+              <p class="text-xs text-slate-500 leading-relaxed">자료에 극단적인 값이 있는지, 같은 값이 자주 나타나는지 살펴보고 가장 알맞은 대푯값을 선택하세요. (4단계 보고서에 자동 반영됩니다)</p>
+
+              <div class="grid grid-cols-3 gap-2">
+                <button onclick="selectChosenAverage('평균')" id="choose-avg-평균" class="choose-avg-btn py-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-extrabold text-xs transition">평균</button>
+                <button onclick="selectChosenAverage('중앙값')" id="choose-avg-중앙값" class="choose-avg-btn py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs transition">중앙값</button>
+                <button onclick="selectChosenAverage('최빈값')" id="choose-avg-최빈값" class="choose-avg-btn py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs transition">최빈값</button>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1.5">선택한 이유 작성</label>
+                <textarea id="chosen-avg-reason" rows="4" class="w-full p-3 rounded-xl border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="예: 일부 친구들의 사용 시간이 매우 길어서 평균이 한쪽으로 치우치므로 중앙값이 자료 전체를 더 잘 대표합니다.">일부 친구들의 사용 시간이 매우 길어 평균이 크게 올라가므로, 자료의 중심을 잘 보여주는 중앙값이 적절합니다.</textarea>
+              </div>
+            </div>
+
+            <button onclick="switchTool('stemleaf')" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+              다음 도구: 줄기와 잎 그림 보기 →
+            </button>
+          </div>
+        </div>
+
+        <!-- [공학도구 2] 줄기와 잎 그림 생성기 -->
+        <div id="tool-panel-stemleaf" class="tool-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">줄기와 잎 그림 (Stem-and-Leaf Plot)</h3>
+                <p id="stem-leaf-legend" class="text-xs text-slate-500 mt-0.5">범례: 12 | 5 는 125를 나타냄</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="toggleStemLeafSort()" id="stem-sort-btn" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-xs transition">
+                  잎 크기순 정렬: ON
+                </button>
+              </div>
+            </div>
+
+            <!-- 줄기와 잎 표 -->
+            <div class="overflow-x-auto border border-slate-200 rounded-2xl">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <th class="py-2.5 px-4 text-center w-24 border-r border-slate-200 font-extrabold">줄기</th>
+                    <th class="py-2.5 px-4 text-left font-extrabold">잎 (변량)</th>
+                    <th class="py-2.5 px-3 text-center w-20 font-bold text-xs text-slate-500">잎의 수</th>
+                  </tr>
+                </thead>
+                <tbody id="stem-leaf-tbody" class="divide-y divide-slate-100 font-mono">
+                  <!-- JS 렌더링 -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <h4 class="text-sm font-extrabold text-slate-900">줄기와 잎 그림의 특징</h4>
+              <p class="text-xs text-slate-600 leading-relaxed">
+                • <strong>원자료의 값을 잃어버리지 않고</strong> 전체적인 분포 모양을 한눈에 파악할 수 있습니다.<br><br>
+                • 잎을 크기순으로 정렬하면 <strong>최솟값, 최댓값, 중앙값</strong>을 아주 쉽게 찾을 수 있습니다.<br><br>
+                • 중복된 숫자도 잎에 빠짐없이 모두 적어야 합니다.
+              </p>
+            </div>
+            <button onclick="switchTool('histogram')" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+              다음 도구: 도수분포표·히스토그램 →
+            </button>
+          </div>
+        </div>
+
+        <!-- [공학도구 3] 도수분포표 & 히스토그램 / 도수분포다각형 -->
+        <div id="tool-panel-histogram" class="tool-panel hidden space-y-5">
+          <!-- 계급 조작 컨트롤 바 -->
+          <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-xs border border-slate-200/80 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <span>계급의 크기 (구간 너비)</span>
+                <span id="class-width-label" class="text-indigo-600 font-extrabold">50</span>
+              </div>
+              <input id="class-width-slider" type="range" min="1" max="100" value="50" oninput="updateFrequencyAnalysis()" class="w-full accent-indigo-600 cursor-pointer">
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <span>첫 계급 시작값</span>
+                <span id="class-start-label" class="text-indigo-600 font-extrabold">0</span>
+              </div>
+              <input id="class-start-slider" type="range" min="0" max="100" value="0" oninput="updateFrequencyAnalysis()" class="w-full accent-indigo-600 cursor-pointer">
+            </div>
+
+            <div class="flex items-center justify-between md:justify-end gap-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-100 px-3.5 py-2.5 rounded-xl text-xs font-bold text-slate-700">
+                <input id="toggle-polygon" type="checkbox" checked onchange="updateFrequencyAnalysis()" class="rounded text-indigo-600 focus:ring-indigo-500">
+                <span>도수분포다각형 겹쳐보기</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- 도수분포표 -->
+            <div class="lg:col-span-5 bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 overflow-x-auto">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-extrabold text-slate-900">도수분포표</h3>
+                <span id="class-count-badge" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 text-[11px] font-bold">계급 10개</span>
+              </div>
+              <table class="w-full text-xs text-center border border-slate-200 rounded-xl overflow-hidden">
+                <thead class="bg-slate-100 text-slate-700 font-bold">
+                  <tr>
+                    <th class="py-2 px-2 border-b border-r border-slate-200">계급 (이상~미만)</th>
+                    <th class="py-2 px-2 border-b border-r border-slate-200">계급값</th>
+                    <th class="py-2 px-2 border-b border-r border-slate-200">도수(명)</th>
+                    <th class="py-2 px-2 border-b border-slate-200">상대도수</th>
+                  </tr>
+                </thead>
+                <tbody id="freq-table-tbody" class="divide-y divide-slate-100">
+                  <!-- JS 렌더링 -->
+                </tbody>
+                <tfoot id="freq-table-tfoot" class="bg-slate-50 font-extrabold text-slate-900 border-t border-slate-200">
+                  <!-- JS 렌더링 -->
+                </tfoot>
+              </table>
+            </div>
+
+            <!-- 히스토그램 & 도수분포다각형 SVG 차트 -->
+            <div class="lg:col-span-7 bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col justify-between">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-extrabold text-slate-900">히스토그램 & 도수분포다각형</h3>
+                <div class="flex items-center gap-3 text-[11px] font-semibold">
+                  <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-xs bg-indigo-500/80 inline-block"></span> 히스토그램</span>
+                  <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-rose-500 inline-block"></span> 도수분포다각형</span>
+                </div>
+              </div>
+              <div id="histogram-svg-container" class="w-full"></div>
+              <div class="mt-3 flex justify-end">
+                <button onclick="switchTool('relative')" class="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition">
+                  다음 도구: 상대도수 비교하기 →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- [공학도구 4] 상대도수 분포다각형 비교 -->
+        <div id="tool-panel-relative" class="tool-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="text-base font-extrabold text-slate-900">상대도수 분포다각형 (집단 간 분포 비교)</h3>
+                <p class="text-xs text-slate-500 mt-0.5">총도수가 다른 두 집단(우리 반 vs 옆 반 1학년 2반)의 분포를 상대도수로 공정하게 비교합니다.</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs font-bold">
+                <span class="flex items-center gap-1.5 text-indigo-600"><span class="w-3 h-3 rounded-full bg-indigo-600 inline-block"></span> 우리 반 (<span id="rel-our-n">24</span>명)</span>
+                <span class="flex items-center gap-1.5 text-emerald-600"><span class="w-3 h-3 rounded-full bg-emerald-500 inline-block"></span> 1학년 2반 (30명)</span>
+              </div>
+            </div>
+
+            <div id="relative-svg-container" class="w-full"></div>
+          </div>
+
+          <div class="lg:col-span-4 bg-white p-5 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <h4 class="text-sm font-extrabold text-slate-900">왜 상대도수를 사용할까요?</h4>
+              <div class="p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-950 space-y-2 leading-relaxed">
+                <p>• 각 계급의 도수를 전체 도수로 나눈 값이 <strong>상대도수</strong>이며, 상대도수의 총합은 항상 <strong>1</strong>입니다.</p>
+                <p>• 인원수가 다른 두 반(예: 24명 vs 30명)을 비교할 때는 단순 도수(명수)가 아니라 <strong>상대도수 분포다각형</strong>을 겹쳐 그려야 어느 쪽이 더 높은 구간에 몰려 있는지 정확히 비교할 수 있습니다.</p>
+              </div>
+            </div>
+
+            <button onclick="goToStep(4)" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition">
+              분석 완료! 4단계 결과 해석 및 제출 →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 4단계: 결과 해석 및 교사용 과제 제출함 연동 ==================== -->
+      <div id="step-content-4" class="step-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 좌측: 자동 생성 탐구 결과 카드 미리보기 -->
+        <div class="lg:col-span-6 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold">탐구 산출물 카드 미리보기</span>
+            <span class="text-xs font-semibold text-slate-500">자동 집계 데이터</span>
+          </div>
+
+          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between text-xs text-slate-500">
+              <span>작성자: <strong id="report-student-name" class="text-slate-800">10415 김민준</strong></span>
+              <span>참여 인원: <strong id="report-sample-size" class="text-indigo-600">24명</strong></span>
+            </div>
+            <h3 id="report-question-title" class="text-base font-extrabold text-slate-900">하루 평균 스마트폰 사용 시간은 몇 분인가요?</h3>
+
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <div class="bg-white p-2.5 rounded-xl border border-slate-200/80 text-center">
+                <div class="text-[11px] text-slate-500">평균</div>
+                <div id="report-mean" class="text-sm font-extrabold text-slate-900">-</div>
+              </div>
+              <div class="bg-white p-2.5 rounded-xl border border-slate-200/80 text-center">
+                <div class="text-[11px] text-slate-500">중앙값</div>
+                <div id="report-median" class="text-sm font-extrabold text-slate-900">-</div>
+              </div>
+              <div class="bg-white p-2.5 rounded-xl border border-slate-200/80 text-center">
+                <div class="text-[11px] text-slate-500">최빈값</div>
+                <div id="report-mode" class="text-sm font-extrabold text-slate-900">-</div>
+              </div>
+            </div>
+
+            <div class="bg-white p-3 rounded-xl border border-slate-200/80 text-xs">
+              <span class="font-bold text-indigo-600">선택한 핵심 대푯값:</span>
+              <span id="report-chosen-avg" class="font-extrabold text-slate-900 ml-1">중앙값</span>
+              <p id="report-chosen-reason" class="text-slate-600 mt-1 leading-relaxed"></p>
+            </div>
+
+            <!-- 미니 히스토그램 요약 -->
+            <div class="bg-white p-3 rounded-xl border border-slate-200/80">
+              <div class="text-[11px] font-bold text-slate-500 mb-1">자료 분포 시각화 (히스토그램 요약)</div>
+              <div id="report-mini-chart"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측: 결론 작성 및 교사용 과제 제출함 전송 -->
+        <div class="lg:col-span-6 bg-white p-5 sm:p-6 rounded-2xl shadow-xs border border-slate-200/80 flex flex-col justify-between space-y-4">
+          <div class="space-y-4">
+            <div>
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 text-xs font-bold mb-1">STEP 4 · 해석 및 제출</span>
+              <h2 class="text-lg font-extrabold text-slate-900">통계적 탐구 결론 작성하기</h2>
+              <p class="text-xs text-slate-500 mt-0.5">표와 그래프에서 발견한 사실을 정리해 <strong>교사 장시준 선생님의 과제 제출함</strong>으로 보냅니다.</p>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">1. 그래프와 대푯값을 통해 새롭게 알게 된 사실은 무엇인가요?</label>
+              <textarea id="conclusion-finding" rows="3" class="w-full p-3 rounded-xl border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="예: 우리 반 친구들은 주로 120분~200분 사이에 가장 많이 분포해 있고, 400분 이상 사용하는 친구들도 소수 있습니다."></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">2. 선택한 그래프와 대푯값이 이 자료를 설명하는 데 왜 적절한가요?</label>
+              <textarea id="conclusion-why" rows="2" class="w-full p-3 rounded-xl border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="예: 계급별 인원 분포를 한눈에 비교하기 위해 히스토그램을 사용했고, 극단값의 영향을 피하려고 중앙값을 선택했습니다."></textarea>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">3. 조사 과정에서 아쉬웠던 점이나 더 탐구하고 싶은 주제는?</label>
+              <textarea id="conclusion-next" rows="2" class="w-full p-3 rounded-xl border border-slate-300 text-xs leading-relaxed focus:ring-2 focus:ring-indigo-500 focus:outline-none" placeholder="예: 평일과 주말의 스마트폰 사용 시간을 상대도수 분포다각형으로 비교해 보고 싶습니다."></textarea>
+            </div>
+          </div>
+
+          <div class="pt-2 space-y-2">
+            <button onclick="submitToTeacherInbox()" class="w-full py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-md transition flex items-center justify-center gap-2">
+              <span>📤 교사 과제 제출함으로 최종 제출하기</span>
+            </button>
+            <p class="text-[11px] text-center text-slate-400">제출 후 상단의 [교사 대시보드] 탭에서 제출된 과제를 바로 확인할 수 있습니다.</p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ==================== [교사 대시보드 뷰 (교사 장시준)] ==================== -->
+    <section id="teacher-view" class="hidden space-y-5">
+      <!-- 교사 상단 컨트롤 패널 -->
+      <div class="bg-slate-900 text-white p-5 sm:p-6 rounded-2xl shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="px-2.5 py-0.5 rounded-md bg-indigo-500 text-white text-xs font-bold">교사 전용 관리 모드</span>
+            <span class="text-xs text-slate-300 font-mono">세션 코드: 104-MATH</span>
+          </div>
+          <h2 class="text-xl font-extrabold">👨‍🏫 교사 장시준 · 학급 통계 탐구 & 과제 제출함</h2>
+          <p class="text-xs text-slate-300 mt-1">학생들이 등록한 통계 문항을 검수하고, 4단계 탐구 결과물 제출 현황을 실시간으로 확인합니다.</p>
+        </div>
+
+        <!-- 수업 단계 브로드캐스트 제어 -->
+        <div class="bg-white/10 p-3 rounded-xl border border-white/10">
+          <div class="text-[11px] font-bold text-indigo-200 mb-1.5">학급 수업 진행 단계 안내 제어</div>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="setClassPhase('1단계: 문항 제작 중')" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-indigo-600 text-xs font-bold transition">1단계 문항제작</button>
+            <button onclick="setClassPhase('2단계: 학급 설문 응답 중')" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-indigo-600 text-xs font-bold transition">2단계 설문응답</button>
+            <button onclick="setClassPhase('3단계: 공학도구 분석 중')" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-indigo-600 text-xs font-bold transition">3단계 공학도구</button>
+            <button onclick="setClassPhase('4단계: 결과 제출 마감 임박')" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-indigo-600 text-xs font-bold transition">4단계 과제제출</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 요약 통계 카드 -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">접속 학생 수</div>
+          <div class="text-2xl font-extrabold text-slate-900 mt-1">24명</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">등록된 통계 문항</div>
+          <div id="teacher-stat-questions" class="text-2xl font-extrabold text-indigo-600 mt-1">4개</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">과제 제출함 도착</div>
+          <div id="teacher-stat-submissions" class="text-2xl font-extrabold text-emerald-600 mt-1">2건</div>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-xs">
+          <div class="text-xs font-bold text-slate-500">현재 수업 신호</div>
+          <div id="teacher-current-phase" class="text-sm font-extrabold text-amber-600 mt-2">전 단계 자율 진행</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- 좌측: 학생 문항 실시간 검수 -->
+        <div class="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900">📋 학생 제작 문항 검수</h3>
+            <span class="text-xs text-slate-500">부적절 문항 숨김 가능</span>
+          </div>
+          <div id="teacher-questions-list" class="space-y-2.5">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+
+        <!-- 우측: 교사용 과제 제출함 -->
+        <div class="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900">📥 교사용 과제 제출함 (4단계 최종 산출물)</h3>
+            <button onclick="exportSubmissionsCSV()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">CSV 내보내기</button>
+          </div>
+          <div id="teacher-inbox-list" class="space-y-3">
+            <!-- JS 렌더링 -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==================== 전역 상태 관리 ====================
+    const state = {
+      role: 'student',
+      currentStep: 1,
+      currentTool: 'averages',
+      studentName: '10415 김민준',
+      myQuestion: {
+        id: 'q-mine',
+        author: '10415 김민준',
+        category: '미디어·스마트폰',
+        title: '하루 평균 스마트폰 사용 시간은 몇 분인가요?',
+        unit: '분',
+        min: 0,
+        max: 600,
+        visible: true,
+        data: [45, 60, 80, 90, 95, 110, 120, 120, 135, 140, 150, 160, 175, 180, 180, 190, 210, 220, 240, 260, 300, 320, 420, 480]
+      },
+      peerQuestions: [
+        {
+          id: 'q-peer-1',
+          author: '10403 박서연',
+          category: '수면·건강',
+          title: '평일 하루 평균 수면 시간은 몇 시간인가요?',
+          unit: '시간',
+          min: 3,
+          max: 12,
+          answered: true,
+          myAnswer: 7.5,
+          visible: true,
+          count: 23
+        },
+        {
+          id: 'q-peer-2',
+          author: '10408 이도현',
+          category: '학교생활·독서',
+          title: '이번 달에 읽은 책은 모두 몇 권인가요?',
+          unit: '권',
+          min: 0,
+          max: 30,
+          answered: false,
+          myAnswer: '',
+          visible: true,
+          count: 21
+        },
+        {
+          id: 'q-peer-3',
+          author: '10419 최지우',
+          category: '운동·여가',
+          title: '일주일 동안 체육 시간 외 운동 시간은 몇 분인가요?',
+          unit: '분',
+          min: 0,
+          max: 600,
+          answered: false,
+          myAnswer: '',
+          visible: true,
+          count: 19
+        }
+      ],
+      outlierAdded: false,
+      chosenAverage: '중앙값',
+      stemLeafSorted: true,
+      submissions: [
+        {
+          id: 'sub-1',
+          student: '10403 박서연',
+          question: '평일 하루 평균 수면 시간은 몇 시간인가요?',
+          sampleSize: 24,
+          mean: '7.4시간',
+          median: '7.5시간',
+          mode: '8시간',
+          chosenAvg: '평균',
+          finding: '우리 반 친구들의 수면 시간은 7시간~8시간 사이에 가장 고르게 분포해 있으며 극단값이 거의 없습니다.',
+          why: '자료가 좌우 대칭에 가깝고 극단적인 값이 없어서 평균이 자료 전체를 잘 대표합니다.',
+          next: '시험 기간과 평소 기간의 수면 시간 변화를 상대도수 분포다각형으로 비교해 보고 싶습니다.',
+          submittedAt: '10:38',
+          feedback: '수면 시간의 분포 특성에 맞게 평균을 선택한 근거가 매우 논리적입니다!'
+        },
+        {
+          id: 'sub-2',
+          student: '10408 이도현',
+          question: '이번 달에 읽은 책은 모두 몇 권인가요?',
+          sampleSize: 24,
+          mean: '4.3권',
+          median: '3권',
+          mode: '2권',
+          chosenAvg: '중앙값',
+          finding: '대부분의 친구들은 한 달에 1~4권을 읽지만, 15권 이상 읽는 다독가 친구들 때문에 평균이 높게 나왔습니다.',
+          why: '극단적으로 책을 많이 읽는 학생의 영향으로 평균이 커져서 중앙값이 더 적절합니다.',
+          next: '좋아하는 책 장르별 선호도도 조사해 보고 싶습니다.',
+          submittedAt: '10:41',
+          feedback: ''
+        }
+      ]
+    };
+
+    // ==================== 유틸리티: 토스트 & 확인 모달 ====================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        info: 'bg-slate-900 text-white border-slate-700',
+        success: 'bg-emerald-600 text-white border-emerald-500',
+        warning: 'bg-amber-500 text-white border-amber-400',
+        error: 'bg-rose-600 text-white border-rose-500'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-bold flex items-center justify-between gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function showConfirm(title, message, onConfirm) {
+      const modal = document.getElementById('confirm-modal');
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const close = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+      document.getElementById('confirm-cancel-btn').onclick = close;
+      document.getElementById('confirm-ok-btn').onclick = () => {
+        close();
+        onConfirm();
+      };
+    }
+
+    // ==================== 역할 전환 & 학생 프로필 ====================
+    function switchRole(role) {
+      state.role = role;
+      const studentView = document.getElementById('student-view');
+      const teacherView = document.getElementById('teacher-view');
+      const loginBar = document.getElementById('student-login-bar');
+      const sBtn = document.getElementById('mode-student-btn');
+      const tBtn = document.getElementById('mode-teacher-btn');
+
+      if (role === 'student') {
+        studentView.classList.remove('hidden');
+        loginBar.classList.remove('hidden');
+        teacherView.classList.add('hidden');
+        sBtn.className = 'px-3 py-1.5 rounded-lg bg-white text-indigo-600 shadow-xs transition';
+        tBtn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+      } else {
+        studentView.classList.add('hidden');
+        loginBar.classList.add('hidden');
+        teacherView.classList.remove('hidden');
+        tBtn.className = 'px-3 py-1.5 rounded-lg bg-indigo-600 text-white shadow-xs transition';
+        sBtn.className = 'px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition';
+        renderTeacherDashboard();
+      }
+    }
+
+    function updateStudentProfile() {
+      const val = document.getElementById('student-id-input').value.trim();
+      if (!val) {
+        showToast('학번과 이름을 입력해 주세요.', 'warning');
+        return;
+      }
+      state.studentName = val;
+      state.myQuestion.author = val;
+      document.getElementById('current-student-display').textContent = val;
+      document.getElementById('report-student-name').textContent = val;
+      showToast(`학생 정보가 '${val}'(으)로 변경되었습니다.`, 'success');
+    }
+
+    // ==================== 4단계 네비게이션 ====================
+    function goToStep(stepNum) {
+      state.currentStep = stepNum;
+      for (let i = 1; i <= 4; i++) {
+        const panel = document.getElementById(`step-content-${i}`);
+        const tab = document.getElementById(`step-tab-${i}`);
+        const badge = tab.querySelector('span');
+
+        if (i === stepNum) {
+          panel.classList.remove('hidden');
+          tab.className = 'step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 p-2.5 sm:p-3 rounded-xl text-left transition bg-indigo-600 text-white shadow-xs';
+          badge.className = 'w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs font-extrabold shrink-0';
+        } else {
+          panel.classList.add('hidden');
+          tab.className = 'step-tab flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 p-2.5 sm:p-3 rounded-xl text-left transition bg-slate-50 text-slate-600 hover:bg-slate-100';
+          badge.className = 'w-6 h-6 rounded-full bg-slate-200 text-slate-700 flex items-center justify-center text-xs font-extrabold shrink-0';
+        }
+      }
+
+      if (stepNum === 2) renderStep2();
+      if (stepNum === 3) renderStep3();
+      if (stepNum === 4) renderStep4();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ==================== 1단계: 문항 제작 로직 ====================
+    function applyPresetTopic(category, title, unit, min, max, sampleData) {
+      document.getElementById('q-category').value = category;
+      document.getElementById('q-title').value = title;
+      document.getElementById('q-unit').value = unit;
+      document.getElementById('q-min').value = min;
+      document.getElementById('q-max').value = max;
+      state.myQuestion.data = [...sampleData];
+      state.outlierAdded = false;
+      validateQuestionLive();
+      showToast('추천 통계 문항과 예시 학급 데이터가 적용되었습니다.', 'info');
+    }
+
+    function validateQuestionLive() {
+      const title = document.getElementById('q-title').value.trim();
+      const unit = document.getElementById('q-unit').value.trim();
+      const coach = document.getElementById('question-coach-box');
+
+      if (!title || !unit) {
+        coach.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-start gap-2.5';
+        coach.innerHTML = `<span class="text-base">⚠️</span><div><p class="font-bold">질문과 측정 단위를 모두 입력해 주세요.</p><p class="mt-0.5">단위가 명확해야 친구들이 같은 기준으로 숫자를 입력할 수 있습니다.</p></div>`;
+        return false;
+      }
+
+      const vagueWords = ['많이', '자주', '조금', '가끔'];
+      const hasVague = vagueWords.some(w => title.includes(w));
+      if (hasVague) {
+        coach.className = 'p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-start gap-2.5';
+        coach.innerHTML = `<span class="text-base">💡</span><div><p class="font-bold">모호한 표현이 감지되었습니다.</p><p class="mt-0.5">'많이/자주' 대신 구체적인 횟수나 시간(${unit})으로 질문하면 더 정확한 통계 자료가 됩니다.</p></div>`;
+        return true;
+      }
+
+      coach.className = 'p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-start gap-2.5';
+      coach.innerHTML = `<span class="text-base">✅</span><div><p class="font-bold">훌륭한 통계 문항입니다!</p><p class="mt-0.5 text-emerald-700">측정 단위(${unit})와 응답 범위가 명확해 모든 중1 통계 공학도구를 사용할 수 있습니다.</p></div>`;
+      return true;
+    }
+
+    function publishMyQuestion() {
+      const title = document.getElementById('q-title').value.trim();
+      const unit = document.getElementById('q-unit').value.trim();
+      const min = Number(document.getElementById('q-min').value);
+      const max = Number(document.getElementById('q-max').value);
+      const category = document.getElementById('q-category').value;
+
+      if (!title || !unit) {
+        showToast('탐구 설문 문항과 측정 단위를 입력해 주세요.', 'warning');
+        return;
+      }
+      if (min >= max) {
+        showToast('응답 최댓값은 최솟값보다 커야 합니다.', 'warning');
+        return;
+      }
+
+      state.myQuestion.title = title;
+      state.myQuestion.unit = unit;
+      state.myQuestion.min = min;
+      state.myQuestion.max = max;
+      state.myQuestion.category = category;
+
+      // 슬라이더 범위 초기화
+      const rangeSpan = Math.max(1, max - min);
+      const suggestedStep = Math.max(1, Math.round(rangeSpan / 8));
+      document.getElementById('class-width-slider').max = Math.max(10, Math.round(rangeSpan / 2));
+      document.getElementById('class-width-slider').value = suggestedStep;
+      document.getElementById('class-start-slider').min = min;
+      document.getElementById('class-start-slider').max = Math.max(min + 1, min + suggestedStep);
+      document.getElementById('class-start-slider').value = min;
+
+      showToast('학급 설문 피드에 내 문항이 등록되었습니다!', 'success');
+      goToStep(2);
+    }
+
+    // ==================== 2단계: 실시간 자료 수집 렌더링 ====================
+    function renderStep2() {
+      const q = state.myQuestion;
+      document.getElementById('my-survey-title-display').textContent = q.title;
+      document.getElementById('my-survey-unit-display').textContent = q.unit;
+      document.getElementById('my-survey-count-badge').textContent = `응답 ${q.data.length}명 수집됨`;
+      document.getElementById('raw-data-total-count').textContent = q.data.length;
+
+      // 원자료 칩 렌더링
+      const chipsContainer = document.getElementById('raw-data-chips');
+      chipsContainer.innerHTML = q.data.map((val, idx) => `
+        <button onclick="removeDataPoint(${idx})" title="클릭하여 삭제" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-rose-300 hover:bg-rose-50 text-xs font-mono font-bold text-slate-700 transition">
+          ${val}
+        </button>
+      `).join('');
+
+      // 친구들 설문 피드 렌더링
+      const peerList = document.getElementById('peer-surveys-list');
+      const answeredCount = state.peerQuestions.filter(p => p.answered).length;
+      document.getElementById('peer-survey-progress').textContent = `참여 완료: ${answeredCount} / ${state.peerQuestions.length}개`;
+
+      peerList.innerHTML = state.peerQuestions.filter(p => p.visible).map(p => `
+        <div class="bg-white p-4 rounded-2xl shadow-xs border ${p.answered ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200/80'}">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span class="font-bold text-slate-600">${p.author} · <span class="text-indigo-600">${p.category}</span></span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${p.answered ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}">
+              ${p.answered ? '✓ 응답 완료' : `현재 ${p.count}명 응답`}
+            </span>
+          </div>
+          <h4 class="text-sm font-extrabold text-slate-900 mb-3">${p.title}</h4>
+          <div class="flex items-center gap-2">
+            <input id="peer-input-${p.id}" type="number" min="${p.min}" max="${p.max}" value="${p.myAnswer}" placeholder="${p.min}~${p.max} 사이 숫자 (${p.unit})" class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold bg-white">
+            <span class="text-xs font-bold text-slate-500">${p.unit}</span>
+            <button onclick="submitPeerSurvey('${p.id}')" class="px-4 py-2 rounded-xl ${p.answered ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-indigo-600 hover:bg-indigo-700'} text-white text-xs font-bold transition">
+              ${p.answered ? '수정' : '제출'}
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function submitPeerSurvey(id) {
+      const p = state.peerQuestions.find(item => item.id === id);
+      const input = document.getElementById(`peer-input-${id}`);
+      const val = Number(input.value);
+      if (input.value === '' || isNaN(val) || val < p.min || val > p.max) {
+        showToast(`${p.min} 이상 ${p.max} 이하의 숫자를 입력해 주세요.`, 'warning');
+        return;
+      }
+      if (!p.answered) p.count += 1;
+      p.answered = true;
+      p.myAnswer = val;
+      renderStep2();
+      showToast(`${p.author} 학생의 설문에 응답을 보냈습니다!`, 'success');
+    }
+
+    function addManualDataPoint() {
+      const input = document.getElementById('manual-data-input');
+      const val = Number(input.value);
+      const q = state.myQuestion;
+      if (input.value === '' || isNaN(val) || val < q.min || val > q.max) {
+        showToast(`${q.min}~${q.max} 범위의 숫자를 입력해 주세요.`, 'warning');
+        return;
+      }
+      q.data.push(val);
+      input.value = '';
+      renderStep2();
+      showToast(`원자료에 ${val}${q.unit}이(가) 추가되었습니다.`, 'success');
+    }
+
+    function removeDataPoint(idx) {
+      if (state.myQuestion.data.length <= 3) {
+        showToast('통계 분석을 위해 최소 3개 이상의 자료가 필요합니다.', 'warning');
+        return;
+      }
+      state.myQuestion.data.splice(idx, 1);
+      renderStep2();
+    }
+
+    function simulateClassResponses() {
+      const q = state.myQuestion;
+      const baseMean = q.data.reduce((a, b) => a + b, 0) / q.data.length;
+      const spread = Math.max(2, (q.max - q.min) * 0.18);
+      for (let i = 0; i < 8; i++) {
+        let randVal = Math.round(baseMean + (Math.random() - 0.45) * spread * 2);
+        randVal = Math.max(q.min, Math.min(q.max, randVal));
+        q.data.push(randVal);
+      }
+      renderStep2();
+      showToast('반 친구 8명의 새로운 응답 데이터가 실시간으로 도착했습니다!', 'success');
+    }
+
+    // ==================== 3단계: 통계 계산 & 공학도구 엔진 ====================
+    function calculateStats(arr) {
+      const sorted = [...arr].sort((a, b) => a - b);
+      const n = sorted.length;
+      const sum = sorted.reduce((acc, v) => acc + v, 0);
+      const mean = sum / n;
+
+      // 중앙값
+      let median;
+      if (n % 2 === 1) {
+        median = sorted[Math.floor(n / 2)];
+      } else {
+        median = (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+      }
+
+      // 최빈값
+      const freq = {};
+      let maxFreq = 0;
+      sorted.forEach(v => {
+        freq[v] = (freq[v] || 0) + 1;
+        if (freq[v] > maxFreq) maxFreq = freq[v];
+      });
+      let modes = Object.keys(freq).filter(k => freq[k] === maxFreq).map(Number);
+      let modeText = maxFreq === 1 ? '없음' : modes.slice(0, 3).join(', ') + (modes.length > 3 ? ' 등' : '');
+
+      return { sorted, n, sum, mean, median, modes, modeText, maxFreq, min: sorted[0], max: sorted[n - 1] };
+    }
+
+    function switchTool(toolName) {
+      state.currentTool = toolName;
+      const tools = ['averages', 'stemleaf', 'histogram', 'relative'];
+      tools.forEach(t => {
+        const panel = document.getElementById(`tool-panel-${t}`);
+        const btn = document.getElementById(`tool-btn-${t}`);
+        if (t === toolName) {
+          panel.classList.remove('hidden');
+          btn.className = 'tool-btn px-3 py-2 rounded-lg text-xs font-bold bg-white text-indigo-600 shadow-xs transition';
+        } else {
+          panel.classList.add('hidden');
+          btn.className = 'tool-btn px-3 py-2 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+        }
+      });
+
+      if (toolName === 'averages') renderAveragesTool();
+      if (toolName === 'stemleaf') renderStemLeafTool();
+      if (toolName === 'histogram') updateFrequencyAnalysis();
+      if (toolName === 'relative') renderRelativeTool();
+    }
+
+    function renderStep3() {
+      document.getElementById('analysis-question-heading').textContent = state.myQuestion.title;
+      switchTool(state.currentTool);
+    }
+
+    // [도구 1] 대푯값 비교기
+    function renderAveragesTool() {
+      const q = state.myQuestion;
+      const stats = calculateStats(q.data);
+      const unit = q.unit;
+
+      document.getElementById('stat-mean').textContent = `${stats.mean.toFixed(1)}${unit}`;
+      document.getElementById('stat-median').textContent = `${Number(stats.median.toFixed(1))}${unit}`;
+      document.getElementById('stat-mode').textContent = stats.modeText === '없음' ? '없음' : `${stats.modeText}${unit}`;
+
+      // 수직선 SVG 생성
+      const minVal = Math.min(q.min, stats.min);
+      const maxVal = Math.max(stats.max, minVal + 1);
+      const width = 600;
+      const height = 140;
+      const pad = 40;
+      const scaleX = (v) => pad + ((v - minVal) / (maxVal - minVal)) * (width - pad * 2);
+
+      const dotsHtml = stats.sorted.map((v, i) => {
+        const cx = scaleX(v);
+        const cy = 92 - (i % 3) * 7;
+        return `<circle cx="${cx}" cy="${cy}" r="4" fill="#94a3b8" opacity="0.75" />`;
+      }).join('');
+
+      const meanX = scaleX(stats.mean);
+      const medianX = scaleX(stats.median);
+
+      const svg = `
+        <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto">
+          <line x1="${pad}" y1="105" x2="${width - pad}" y2="105" stroke="#cbd5e1" stroke-width="2" />
+          <text x="${pad}" y="124" font-size="11" fill="#64748b" text-anchor="middle">${minVal}${unit}</text>
+          <text x="${width - pad}" y="124" font-size="11" fill="#64748b" text-anchor="middle">${maxVal}${unit}</text>
+          ${dotsHtml}
+          <!-- 중앙값 마커 -->
+          <line x1="${medianX}" y1="36" x2="${medianX}" y2="105" stroke="#10b981" stroke-width="2.5" stroke-dasharray="4 2" />
+          <rect x="${medianX - 36}" y="14" width="72" height="20" rx="6" fill="#10b981" />
+          <text x="${medianX}" y="27" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">중앙값 ${Number(stats.median.toFixed(1))}</text>
+          <!-- 평균 마커 -->
+          <line x1="${meanX}" y1="58" x2="${meanX}" y2="105" stroke="#4f46e5" stroke-width="2.5" />
+          <rect x="${meanX - 34}" y="40" width="68" height="20" rx="6" fill="#4f46e5" />
+          <text x="${meanX}" y="53" font-size="10" font-weight="bold" fill="#ffffff" text-anchor="middle">평균 ${stats.mean.toFixed(1)}</text>
+        </svg>
+      `;
+      document.getElementById('number-line-svg-container').innerHTML = svg;
+    }
+
+    function toggleOutlierExperiment() {
+      const q = state.myQuestion;
+      const btn = document.getElementById('outlier-btn');
+      const outlierVal = Math.round(q.max * 1.6) || 900;
+
+      if (!state.outlierAdded) {
+        q.data.push(outlierVal);
+        state.outlierAdded = true;
+        btn.textContent = '극단값 제거하기';
+        btn.className = 'px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shrink-0 transition';
+        showToast(`극단값(${outlierVal}${q.unit}) 추가! 평균과 중앙값의 변화를 비교해 보세요.`, 'warning');
+      } else {
+        q.data.pop();
+        state.outlierAdded = false;
+        btn.textContent = `극단값(+${outlierVal}) 넣어보기`;
+        btn.className = 'px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 transition';
+        showToast('실험용 극단값을 제거했습니다.', 'info');
+      }
+      renderAveragesTool();
+    }
+
+    function selectChosenAverage(avgType) {
+      state.chosenAverage = avgType;
+      ['평균', '중앙값', '최빈값'].forEach(type => {
+        const btn = document.getElementById(`choose-avg-${type}`);
+        if (type === avgType) {
+          btn.className = 'choose-avg-btn py-3 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-700 font-extrabold text-xs transition';
+        } else {
+          btn.className = 'choose-avg-btn py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-bold text-xs transition';
+        }
+      });
+    }
+
+    // [도구 2] 줄기와 잎 그림
+    function toggleStemLeafSort() {
+      state.stemLeafSorted = !state.stemLeafSorted;
+      document.getElementById('stem-sort-btn').textContent = `잎 크기순 정렬: ${state.stemLeafSorted ? 'ON' : 'OFF'}`;
+      renderStemLeafTool();
+    }
+
+    function renderStemLeafTool() {
+      const raw = [...state.myQuestion.data];
+      const arr = state.stemLeafSorted ? raw.sort((a, b) => a - b) : raw;
+      const maxVal = Math.max(...arr);
+      const stemUnit = maxVal >= 100 ? 10 : (maxVal >= 10 ? 10 : 1);
+
+      document.getElementById('stem-leaf-legend').textContent =
+        stemUnit === 10
+          ? `범례: 12 | 5 는 125${state.myQuestion.unit}을(를) 나타냄`
+          : `범례: 7 | 5 는 7.5${state.myQuestion.unit}을(를) 나타냄`;
+
+      const groups = {};
+      arr.forEach(val => {
+        let stem, leaf;
+        if (stemUnit === 10) {
+          stem = Math.floor(val / 10);
+          leaf = Math.round(val % 10);
+        } else {
+          stem = Math.floor(val);
+          leaf = Math.round((val - stem) * 10);
+        }
+        if (!groups[stem]) groups[stem] = [];
+        groups[stem].push(leaf);
+      });
+
+      const stems = Object.keys(groups).map(Number).sort((a, b) => a - b);
+      const tbody = document.getElementById('stem-leaf-tbody');
+      tbody.innerHTML = stems.map(s => `
+        <tr class="hover:bg-indigo-50/40">
+          <td class="py-2.5 px-4 text-center font-extrabold text-indigo-700 bg-slate-50/70 border-r border-slate-200">${s}</td>
+          <td class="py-2.5 px-4 tracking-widest text-slate-800 font-semibold">${groups[s].join('  ')}</td>
+          <td class="py-2.5 px-3 text-center text-xs font-bold text-slate-500">${groups[s].length}개</td>
+        </tr>
+      `).join('');
+    }
+
+    // [도구 3] 도수분포표 & 히스토그램 / 도수분포다각형
+    function buildFrequencyClasses() {
+      const data = state.myQuestion.data;
+      const width = Number(document.getElementById('class-width-slider').value);
+      const start = Number(document.getElementById('class-start-slider').value);
+      const maxData = Math.max(...data);
+
+      const classes = [];
+      let cur = start;
+      let safety = 0;
+      while (cur <= maxData && safety < 15) {
+        const next = cur + width;
+        const count = data.filter(v => v >= cur && v < next).length;
+        classes.push({
+          low: cur,
+          high: next,
+          mid: (cur + next) / 2,
+          count,
+          rel: count / data.length
+        });
+        cur = next;
+        safety++;
+      }
+      if (classes.length === 0) {
+        classes.push({ low: start, high: start + width, mid: start + width / 2, count: data.length, rel: 1 });
+      }
+      return classes;
+    }
+
+    function updateFrequencyAnalysis() {
+      const width = Number(document.getElementById('class-width-slider').value);
+      const start = Number(document.getElementById('class-start-slider').value);
+      const showPolygon = document.getElementById('toggle-polygon').checked;
+
+      document.getElementById('class-width-label').textContent = `${width}${state.myQuestion.unit}`;
+      document.getElementById('class-start-label').textContent = `${start}${state.myQuestion.unit}`;
+
+      const classes = buildFrequencyClasses();
+      const totalCount = state.myQuestion.data.length;
+      document.getElementById('class-count-badge').textContent = `계급 ${classes.length}개`;
+
+      // 도수분포표 렌더링
+      const tbody = document.getElementById('freq-table-tbody');
+      tbody.innerHTML = classes.map(c => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-2 border-r border-slate-100 font-semibold">${c.low} ~ ${c.high}</td>
+          <td class="py-2 px-2 border-r border-slate-100 text-slate-600">${c.mid}</td>
+          <td class="py-2 px-2 border-r border-slate-100 font-extrabold text-indigo-600">${c.count}</td>
+          <td class="py-2 px-2 text-slate-700">${c.rel.toFixed(2)}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('freq-table-tfoot').innerHTML = `
+        <tr>
+          <td colspan="2" class="py-2 px-2 border-r border-slate-200">합계</td>
+          <td class="py-2 px-2 border-r border-slate-200 text-indigo-700">${totalCount}</td>
+          <td class="py-2 px-2">1.00</td>
+        </tr>
+      `;
+
+      // 히스토그램 & 도수분포다각형 SVG 렌더링
+      document.getElementById('histogram-svg-container').innerHTML = renderHistogramSVG(classes, showPolygon, false);
+    }
+
+    function renderHistogramSVG(classes, showPolygon, miniMode) {
+      const svgW = 560;
+      const svgH = miniMode ? 160 : 260;
+      const padL = 38;
+      const padR = 24;
+      const padT = 20;
+      const padB = 34;
+
+      const maxFreq = Math.max(1, ...classes.map(c => c.count));
+      const yMax = Math.ceil(maxFreq * 1.2);
+      const plotW = svgW - padL - padR;
+      const plotH = svgH - padT - padB;
+      const barW = plotW / classes.length;
+
+      const getY = (val) => padT + plotH - (val / yMax) * plotH;
+
+      let bars = '';
+      let xLabels = '';
+      let polyPoints = [];
+
+      // 다각형 시작점 (첫 계급 왼쪽 가상의 계급값)
+      polyPoints.push(`${padL - barW * 0.2},${getY(0)}`);
+
+      classes.forEach((c, idx) => {
+        const x = padL + idx * barW;
+        const y = getY(c.count);
+        const h = padT + plotH - y;
+
+        bars += `
+          <rect x="${x + 1}" y="${y}" width="${Math.max(2, barW - 2)}" height="${h}" fill="#6366f1" fill-opacity="0.82" rx="3" />
+          ${!miniMode && c.count > 0 ? `<text x="${x + barW / 2}" y="${y - 5}" font-size="10" font-weight="bold" fill="#312e81" text-anchor="middle">${c.count}</text>` : ''}
+        `;
+        xLabels += `<text x="${x}" y="${svgH - 12}" font-size="10" fill="#64748b" text-anchor="middle">${c.low}</text>`;
+        polyPoints.push(`${x + barW / 2},${y}`);
+      });
+
+      const lastClass = classes[classes.length - 1];
+      xLabels += `<text x="${padL + classes.length * barW}" y="${svgH - 12}" font-size="10" fill="#64748b" text-anchor="middle">${lastClass.high}</text>`;
+      polyPoints.push(`${padL + classes.length * barW + barW * 0.2},${getY(0)}`);
+
+      const polygonHtml = showPolygon ? `
+        <polyline fill="none" stroke="#f43f5e" stroke-width="2.5" points="${polyPoints.join(' ')}" />
+        ${classes.map((c, idx) => `<circle cx="${padL + (idx + 0.5) * barW}" cy="${getY(c.count)}" r="3.5" fill="#f43f5e" />`).join('')}
+      ` : '';
+
+      return `
+        <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-auto">
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1.5" />
+          <line x1="${padL}" y1="${padT + plotH}" x2="${svgW - padR}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1.5" />
+          <text x="${padL - 8}" y="${padT + 6}" font-size="10" fill="#64748b" text-anchor="end">${yMax}</text>
+          <text x="${padL - 8}" y="${padT + plotH}" font-size="10" fill="#64748b" text-anchor="end">0</text>
+          ${bars}
+          ${polygonHtml}
+          ${xLabels}
+        </svg>
+      `;
+    }
+
+    // [도구 4] 상대도수 분포다각형 비교
+    function renderRelativeTool() {
+      const classes = buildFrequencyClasses();
+      document.getElementById('rel-our-n').textContent = state.myQuestion.data.length;
+
+      // 비교 집단(1학년 2반 30명) 가상 상대도수 생성
+      const compareRels = classes.map((_, idx) => {
+        const center = (classes.length - 1) / 2;
+        const weight = Math.exp(-Math.pow(idx - center * 0.85, 2) / Math.max(1.5, classes.length * 0.4));
+        return weight;
+      });
+      const weightSum = compareRels.reduce((a, b) => a + b, 0);
+      const normCompare = compareRels.map(w => w / weightSum);
+
+      const svgW = 580;
+      const svgH = 260;
+      const padL = 44;
+      const padR = 24;
+      const padT = 22;
+      const padB = 34;
+
+      const maxRel = Math.max(0.4, ...classes.map(c => c.rel), ...normCompare);
+      const yMax = Math.min(1, Math.ceil(maxRel * 10) / 10 + 0.05);
+      const plotW = svgW - padL - padR;
+      const plotH = svgH - padT - padB;
+      const stepW = plotW / classes.length;
+      const getY = (r) => padT + plotH - (r / yMax) * plotH;
+
+      let ourPts = [`${padL},${getY(0)}`];
+      let cmpPts = [`${padL},${getY(0)}`];
+      let dots = '';
+      let labels = '';
+
+      classes.forEach((c, i) => {
+        const cx = padL + (i + 0.5) * stepW;
+        const y1 = getY(c.rel);
+        const y2 = getY(normCompare[i]);
+        ourPts.push(`${cx},${y1}`);
+        cmpPts.push(`${cx},${y2}`);
+        dots += `<circle cx="${cx}" cy="${y1}" r="4" fill="#4f46e5" />`;
+        dots += `<circle cx="${cx}" cy="${y2}" r="4" fill="#10b981" />`;
+        labels += `<text x="${cx}" y="${svgH - 12}" font-size="10" fill="#64748b" text-anchor="middle">${c.mid}</text>`;
+      });
+
+      ourPts.push(`${padL + plotW},${getY(0)}`);
+      cmpPts.push(`${padL + plotW},${getY(0)}`);
+
+      document.getElementById('relative-svg-container').innerHTML = `
+        <svg viewBox="0 0 ${svgW} ${svgH}" class="w-full h-auto">
+          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1.5" />
+          <line x1="${padL}" y1="${padT + plotH}" x2="${svgW - padR}" y2="${padT + plotH}" stroke="#cbd5e1" stroke-width="1.5" />
+          <text x="${padL - 8}" y="${padT + 6}" font-size="10" fill="#64748b" text-anchor="end">${yMax.toFixed(2)}</text>
+          <text x="${padL - 8}" y="${padT + plotH}" font-size="10" fill="#64748b" text-anchor="end">0.00</text>
+          <polyline fill="#4f46e5" fill-opacity="0.1" stroke="#4f46e5" stroke-width="2.5" points="${ourPts.join(' ')}" />
+          <polyline fill="#10b981" fill-opacity="0.1" stroke="#10b981" stroke-width="2.5" stroke-dasharray="5 3" points="${cmpPts.join(' ')}" />
+          ${dots}
+          ${labels}
+        </svg>
+      `;
+    }
+
+    // ==================== 4단계: 보고서 미리보기 & 과제 제출 ====================
+    function renderStep4() {
+      const q = state.myQuestion;
+      const stats = calculateStats(q.data);
+      const unit = q.unit;
+
+      document.getElementById('report-student-name').textContent = state.studentName;
+      document.getElementById('report-sample-size').textContent = `${stats.n}명`;
+      document.getElementById('report-question-title').textContent = q.title;
+      document.getElementById('report-mean').textContent = `${stats.mean.toFixed(1)}${unit}`;
+      document.getElementById('report-median').textContent = `${Number(stats.median.toFixed(1))}${unit}`;
+      document.getElementById('report-mode').textContent = stats.modeText === '없음' ? '없음' : `${stats.modeText}${unit}`;
+      document.getElementById('report-chosen-avg').textContent = state.chosenAverage;
+      document.getElementById('report-chosen-reason').textContent = document.getElementById('chosen-avg-reason').value.trim();
+
+      const classes = buildFrequencyClasses();
+      document.getElementById('report-mini-chart').innerHTML = renderHistogramSVG(classes, true, true);
+    }
+
+    function submitToTeacherInbox() {
+      const finding = document.getElementById('conclusion-finding').value.trim();
+      const why = document.getElementById('conclusion-why').value.trim();
+      const next = document.getElementById('conclusion-next').value.trim();
+
+      if (!finding || !why) {
+        showToast('1번(알게 된 사실)과 2번(선택 이유) 결론을 작성해 주세요.', 'warning');
+        return;
+      }
+
+      const q = state.myQuestion;
+      const stats = calculateStats(q.data);
+      const now = new Date();
+      const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      const newSub = {
+        id: 'sub-' + Date.now(),
+        student: state.studentName,
+        question: q.title,
+        sampleSize: stats.n,
+        mean: `${stats.mean.toFixed(1)}${q.unit}`,
+        median: `${Number(stats.median.toFixed(1))}${q.unit}`,
+        mode: stats.modeText === '없음' ? '없음' : `${stats.modeText}${q.unit}`,
+        chosenAvg: state.chosenAverage,
+        finding,
+        why,
+        next: next || '추가 탐구 계획 없음',
+        submittedAt: timeStr,
+        feedback: ''
+      };
+
+      const existingIdx = state.submissions.findIndex(s => s.student === state.studentName);
+      if (existingIdx >= 0) {
+        state.submissions[existingIdx] = newSub;
+      } else {
+        state.submissions.unshift(newSub);
+      }
+
+      showToast('교사 장시준 선생님의 과제 제출함으로 성공적으로 제출되었습니다!', 'success');
+    }
+
+    // ==================== 교사 대시보드 렌더링 ====================
+    function setClassPhase(phaseText) {
+      document.getElementById('teacher-current-phase').textContent = phaseText;
+      showToast(`학급 안내 신호가 [${phaseText}](으)로 변경되었습니다.`, 'info');
+    }
+
+    function renderTeacherDashboard() {
+      const allQuestions = [state.myQuestion, ...state.peerQuestions];
+      document.getElementById('teacher-stat-questions').textContent = `${allQuestions.length}개`;
+      document.getElementById('teacher-stat-submissions').textContent = `${state.submissions.length}건`;
+
+      // 문항 검수 목록
+      const qList = document.getElementById('teacher-questions-list');
+      qList.innerHTML = allQuestions.map(q => `
+        <div class="p-3.5 rounded-xl border ${q.visible ? 'border-slate-200 bg-slate-50/60' : 'border-rose-200 bg-rose-50/50'} flex items-start justify-between gap-2">
+          <div>
+            <div class="text-[11px] font-bold text-slate-500">${q.author} · ${q.category}</div>
+            <div class="text-xs font-extrabold text-slate-900 mt-0.5 ${!q.visible ? 'line-through text-slate-400' : ''}">${q.title}</div>
+          </div>
+          <button onclick="toggleQuestionVisibility('${q.id}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${q.visible ? 'bg-white border border-slate-300 text-slate-700 hover:bg-rose-50 hover:text-rose-600' : 'bg-indigo-600 text-white'}">
+            ${q.visible ? '숨김 처리' : '다시 공개'}
+          </button>
+        </div>
+      `).join('');
+
+      // 과제 제출함 목록
+      const inbox = document.getElementById('teacher-inbox-list');
+      inbox.innerHTML = state.submissions.map(sub => `
+        <div class="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-0.5 rounded-md bg-indigo-600 text-white text-xs font-bold">${sub.student}</span>
+              <span class="text-xs text-slate-500">제출 시각: ${sub.submittedAt} · 표본 ${sub.sampleSize}명</span>
+            </div>
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-bold">선택 대푯값: ${sub.chosenAvg}</span>
+          </div>
+
+          <div class="text-sm font-extrabold text-slate-900">Q. ${sub.question}</div>
+          <div class="text-xs text-slate-600 bg-white p-2.5 rounded-xl border border-slate-200/80">
+            <strong>통계 요약:</strong> 평균 ${sub.mean} / 중앙값 ${sub.median} / 최빈값 ${sub.mode}
+          </div>
+          <div class="text-xs text-slate-700 space-y-1 leading-relaxed">
+            <p><strong>• 발견한 사실:</strong> ${sub.finding}</p>
+            <p><strong>• 도구·대푯값 근거:</strong> ${sub.why}</p>
+          </div>
+
+          <div class="pt-1 flex gap-2">
+            <input id="fb-input-${sub.id}" type="text" value="${sub.feedback}" placeholder="교사 피드백 코멘트 입력..." class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white">
+            <button onclick="saveTeacherFeedback('${sub.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">피드백 저장</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleQuestionVisibility(qId) {
+      if (state.myQuestion.id === qId) {
+        state.myQuestion.visible = !state.myQuestion.visible;
+      } else {
+        const target = state.peerQuestions.find(q => q.id === qId);
+        if (target) target.visible = !target.visible;
+      }
+      renderTeacherDashboard();
+      showToast('문항 공개 상태가 변경되었습니다.', 'info');
+    }
+
+    function saveTeacherFeedback(subId) {
+      const sub = state.submissions.find(s => s.id === subId);
+      if (!sub) return;
+      sub.feedback = document.getElementById(`fb-input-${subId}`).value.trim();
+      showToast(`${sub.student} 학생의 과제에 피드백이 저장되었습니다.`, 'success');
+    }
+
+    function exportSubmissionsCSV() {
+      const headers = ['학번이름', '탐구질문', '표본수', '평균', '중앙값', '최빈값', '선택대푯값', '발견한사실', '교사피드백'];
+      const rows = state.submissions.map(s => [
+        s.student, s.question, s.sampleSize, s.mean, s.median, s.mode, s.chosenAvg, s.finding, s.feedback
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','));
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '중1_통계탐구_과제제출함_교사장시준.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('과제 제출함 CSV 파일이 다운로드되었습니다.', 'success');
+    }
+
+    // 초기 실행
+    window.onload = function () {
+      validateQuestionLive();
+    };
+  </script>
+</body>
+</html>
